@@ -39,4 +39,39 @@ class GeneratorsTest {
         val ataques = sniper(raw, listOf(pos(0, "hola"), pos(1, "security_tester")), sequential(1, 3))
         assertEquals(6, ataques.size)
     }
+
+    @Test
+    fun listaConservaElOrdenYHaceTrim() {
+        val r = payloadsFromList(listOf("  primero  ", "segundo", "\ttercero\t"))
+        assertEquals(listOf("primero", "segundo", "tercero"), r)
+    }
+
+    @Test
+    fun listaIgnoraLineasVacias() {
+        val r = payloadsFromList(sequenceOf("", "   ", "uno", "\t\n", "dos", ""))
+        assertEquals(listOf("uno", "dos"), r)
+    }
+
+    @Test
+    fun listaEliminaDuplicadosConservandoOrden() {
+        val r = payloadsFromList(listOf("admin", "user", " admin ", "guest", "user"))
+        assertEquals(listOf("admin", "user", "guest"), r)
+    }
+
+    @Test
+    fun listaRechazaSiSuperaElTope() {
+        assertFailsWith<IllegalArgumentException> {
+            payloadsFromList(listOf("a", "b", "c", "d"), maxRequests = 3)
+        }
+    }
+
+    @Test
+    fun listaRechazaSiQuedaVacia() {
+        assertFailsWith<IllegalArgumentException> {
+            payloadsFromList(emptyList())
+        }
+        assertFailsWith<IllegalArgumentException> {
+            payloadsFromList(listOf("", "   ", "\t"))
+        }
+    }
 }

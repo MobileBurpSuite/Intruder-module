@@ -32,3 +32,28 @@ fun alphanumeric(charset: String, length: Int, maxRequests: Long = 10_000): List
     }
     return result
 }
+
+/**
+ * Procesa una lista o secuencia de líneas para generar payloads:
+ * - aplica trim e ignora líneas vacías,
+ * - elimina duplicados conservando el orden de aparición,
+ * - lanza IllegalArgumentException si supera `maxRequests` o queda vacía.
+ */
+fun payloadsFromList(lines: Sequence<String>, maxRequests: Int = 10_000): List<String> {
+    require(maxRequests >= 1) { "maxRequests debe ser al menos 1" }
+    val seen = LinkedHashSet<String>()
+    for (raw in lines) {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) continue
+        if (seen.add(trimmed) && seen.size > maxRequests) {
+            throw IllegalArgumentException(
+                "El ataque generaría más de $maxRequests peticiones (límite configurado)"
+            )
+        }
+    }
+    require(seen.isNotEmpty()) { "La lista de payloads no puede estar vacía" }
+    return seen.toList()
+}
+
+fun payloadsFromList(lines: List<String>, maxRequests: Int = 10_000): List<String> =
+    payloadsFromList(lines.asSequence(), maxRequests)

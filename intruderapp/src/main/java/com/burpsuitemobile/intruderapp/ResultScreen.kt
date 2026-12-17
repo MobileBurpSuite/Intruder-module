@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,17 +27,27 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.burpsuitemobile.intruder.AttackResult
-import androidx.compose.material3.Button
+
 @Composable
 fun ResultsScreen(
     results: List<AttackResult>,
     total: Int,
     running: Boolean,
     onRun: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit = {}
 ) {
     Column(modifier.fillMaxSize().padding(16.dp)) {
-        Text("Resultados", style = MaterialTheme.typography.headlineSmall)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Resultados", style = MaterialTheme.typography.headlineSmall)
+            OutlinedButton(onClick = onBack) {
+                Text("Configurar")
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Button(onClick = onRun, enabled = !running, modifier = Modifier.fillMaxWidth()) {
             Text(if (running) "Ejecutando…" else "Iniciar ataque (Sniper)")
@@ -55,6 +67,7 @@ fun ResultsScreen(
 @Composable
 fun ResultCard(r: AttackResult) {
     val distinto = r.statusCode != 200
+    val displayPayload = if (r.payload.length > 40) r.payload.take(40) + "…" else r.payload
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -67,10 +80,14 @@ fun ResultCard(r: AttackResult) {
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text("#${r.sequenceNumber} · PAYLOAD", style = MaterialTheme.typography.labelSmall)
-                    Text(r.payload, style = MaterialTheme.typography.titleMedium)
-                }
+                Text(
+                    text = "#${r.sequenceNumber}  payload: $displayPayload",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp)
+                )
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = if (distinto) Color(0xFFF5A9A9) else Color(0xFFA5F0C2)
@@ -83,7 +100,11 @@ fun ResultCard(r: AttackResult) {
                         color = Color.Black
                     )
                 }
-                Text("${r.timeMs} ms", style = MaterialTheme.typography.bodySmall)
+                Text(
+                    "${r.timeMs} ms",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
             }
             Spacer(Modifier.height(6.dp))
             Text(

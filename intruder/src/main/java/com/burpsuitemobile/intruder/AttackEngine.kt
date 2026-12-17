@@ -10,11 +10,21 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.util.concurrent.TimeUnit
 
 class AttackEngine(
     private val client: OkHttpClient = OkHttpClient(),
-    private val maxConcurrency: Int = 4
+    private val maxConcurrency: Int = 4,
+    timeoutSeconds: Long = 10L
 ) {
+    private val effectiveClient: OkHttpClient = run {
+        require(timeoutSeconds > 0) { "El timeout debe ser mayor que 0 segundos" }
+        client.newBuilder()
+            .connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .writeTimeout(timeoutSeconds, TimeUnit.SECONDS)
+            .build()
+    }
     /** Envía todos los ataques (máximo `maxConcurrency` a la vez) y va entregando cada resultado. */
     fun run(base: CapturedRequest, attacks: List<Attack>): Flow<AttackResult> = channelFlow {
         val semaphore = Semaphore(maxConcurrency)
@@ -46,7 +56,7 @@ class AttackEngine(
             } else null
             builder.method(req.method, body)
 
-            client.newCall(builder.build()).execute().use { resp ->
+            effectiveClient.newCall(builder.build()).execute().use { resp ->
                 AttackResult(
                     sequenceNumber = attack.sequenceNumber,
                     positionIndex = attack.positionIndex,
